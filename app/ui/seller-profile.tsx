@@ -1,0 +1,112 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { type FormEvent, useState } from "react";
+import useSWR from "swr";
+import useSWRMutation from "swr/mutation";
+import { ApiRequestError, jsonMutation, requestData } from "@/app/lib/client-api";
+import type { SellerProfile, SellerRegistration } from "@/app/lib/seller-types";
+import { useSignInRedirect } from "@/app/ui/use-sign-in-redirect";
+
+const profileKey = "/api/seller/profile";
+const serviceError = "The seller profile service is temporarily unavailable.";
+
+export function SellerProfileScreen() {
+  const { data: profile, error: loadError, isValidating, mutate } = useSWR(
+    profileKey,
+    (path) => requestData<SellerProfile>(path, undefined, { allowMissing: true }),
+  );
+  const { trigger, error: registrationError, isMutating, reset } = useSWRMutation(
+    profileKey,
+    (_, { arg }: { arg: SellerRegistration }) =>
+      requestData<SellerProfile>("/api/seller/register", jsonMutation("POST", arg)),
+    { populateCache: true, revalidate: false },
+  );
+  const [recovering, setRecovering] = useState(false);
+  const [fields, setFields] = useState<SellerRegistration>({ shop_name: "", description: "" });
+  const lookupUnauthorized = useSignInRedirect(loadError);
+  const submitUnauthorized = useSignInRedirect(registrationError);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isMutating || recovering) return;
+
+    try {
+      await trigger(fields);
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 409) {
+        setRecovering(true);
+        reset();
+        try {
+          await mutate(undefined, { revalidate: true, throwOnError: false });
+        } finally {
+          setRecovering(false);
+        }
+      }
+    }
+  }
+
+  if (lookupUnauthorized || submitUnauthorized) return null;
+  if (loadError) {
+    return (
+      <Card className="panel">
+        <Alert variant="destructive"><AlertDescription>
+          {loadError instanceof ApiRequestError && loadError.status !== 502 ? loadError.message : serviceError}
+        </AlertDescription></Alert>
+        <Button variant="outline" type="button" disabled={isValidating} onClick={() => void mutate(undefined, { revalidate: true, throwOnError: false })}>
+          Try again
+        </Button>
+      </Card>
+    );
+  }
+  if (profile === undefined || recovering) return <p className="loading" role="status">Loading seller profile…</p>;
+  if (profile) {
+    return (
+      <Card className="panel">
+        <h2 className="break-words">{profile.shop_name}</h2>
+        <dl className="profile-list">
+          <div><dt>Status</dt><dd><Badge variant="secondary">{profile.status}</Badge></dd></div>
+          <div><dt>Description</dt><dd className="whitespace-pre-wrap">{profile.description}</dd></div>
+        </dl>
+      </Card>
+    );
+  }
+
+  const problem = registrationError instanceof ApiRequestError ? registrationError.problem : undefined;
+  const shopError = problem?.errors?.shop_name?.join(" ");
+  const descriptionError = problem?.errors?.description?.join(" ");
+  const temporaryError = registrationError && (!(registrationError instanceof ApiRequestError) || registrationError.status === 502);
+  const message = temporaryError ? serviceError : problem?.message;
+
+  return (
+    <Card className="panel">
+      <h2>Register as a seller</h2>
+      <form className="form-stack" onSubmit={submit} noValidate>
+        <div className="field">
+          <Label htmlFor="shop-name">Shop name</Label>
+          <Input id="shop-name" name="shop_name" required maxLength={255} value={fields.shop_name}
+            onChange={(event) => setFields({ ...fields, shop_name: event.target.value })}
+            aria-invalid={Boolean(shopError)} aria-describedby={shopError ? "shop-name-error" : undefined} />
+          {shopError && <p className="error" id="shop-name-error">{shopError}</p>}
+        </div>
+        <div className="field">
+          <Label htmlFor="description">Description</Label>
+          <Textarea id="description" name="description" required rows={4} value={fields.description}
+            onChange={(event) => setFields({ ...fields, description: event.target.value })}
+            aria-invalid={Boolean(descriptionError)} aria-describedby={descriptionError ? "description-error" : undefined} />
+          {descriptionError && <p className="error" id="description-error">{descriptionError}</p>}
+        </div>
+        {message && ((!shopError && !descriptionError) || temporaryError) && <Alert variant="destructive"><AlertDescription>{message}</AlertDescription></Alert>}
+        <Button type="submit" disabled={isMutating}>
+          {isMutating ? "Registering…" : temporaryError ? "Try again" : "Register as seller"}
+        </Button>
+      </form>
+    </Card>
+  );
+}
