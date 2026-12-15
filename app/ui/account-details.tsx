@@ -36,7 +36,7 @@ export function AccountDetails() {
           <div><dt>Email</dt><dd>{user.email}</dd></div>
           <div><dt>Role</dt><dd><Badge variant="secondary">{user.role}</Badge></dd></div>
         </dl>
-        <Button asChild className="w-fit"><Link href="/seller">Seller profile</Link></Button>
+        <Button asChild className="w-fit"><Link href="/seller">Seller workspace</Link></Button>
         {(user.role === "admin" || user.role === "super-admin") && (
           <Button asChild variant="outline" className="w-fit"><Link href="/admin">Admin dashboard</Link></Button>
         )}

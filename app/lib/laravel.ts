@@ -50,7 +50,7 @@ export async function sessionToken() {
 
 export async function laravel(
   path: string,
-  { method = "GET", body, token }: { method?: string; body?: object; token?: string } = {},
+  { method = "GET", body, token, timeoutMs = 10_000 }: { method?: string; body?: object; token?: string; timeoutMs?: number } = {},
 ) {
   const headers = new Headers({ Accept: "application/json" });
   if (body) headers.set("Content-Type", "application/json");
@@ -63,7 +63,7 @@ export async function laravel(
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     return unavailable();

@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { useSWRConfig } from "swr";
 import type { ApiError } from "@/app/lib/auth-types";
 
 const fields = {
@@ -18,6 +19,7 @@ const fields = {
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
+  const { unload } = useSWRConfig();
   const [error, setError] = useState<ApiError>({});
   const [pending, setPending] = useState(false);
   const registering = mode === "register";
@@ -39,6 +41,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       });
 
       if (response.ok) {
+        if (!registering) unload({ revalidate: false });
         router.replace(registering ? "/login?registered=1" : "/account");
         router.refresh();
         return;

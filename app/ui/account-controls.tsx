@@ -16,6 +16,7 @@ import { type ApiError, roles, type User, type UserRole } from "@/app/lib/auth-t
 
 export function SignOutButton() {
   const router = useRouter();
+  const { unload } = useSWRConfig();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -31,6 +32,7 @@ export function SignOutButton() {
         return;
       }
 
+      unload({ revalidate: false });
       router.replace("/login");
       router.refresh();
     } catch {

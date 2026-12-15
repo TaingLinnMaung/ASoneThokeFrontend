@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { type FormEvent, useState } from "react";
+import Link from "next/link";
 import useSWR from "swr";
 import useSWRMutation from "swr/mutation";
 import { ApiRequestError, jsonMutation, requestData } from "@/app/lib/client-api";
@@ -70,10 +71,16 @@ export function SellerProfileScreen() {
     return (
       <Card className="panel">
         <h2 className="break-words">{profile.shop_name}</h2>
+        <p className="text-sm leading-6 text-muted-foreground">{profile.status === "active"
+          ? "Your store is approved. You can create products, organize content, and publish to the marketplace."
+          : profile.status === "pending" ? "Your application is being reviewed. This page refreshes your status automatically. You can prepare files in your library while you wait."
+          : profile.status === "suspend" ? "Your seller access is currently suspended. Product management is unavailable until your store is reactivated."
+          : "Your seller application was not approved. Product management is unavailable for this store."}</p>
         <dl className="profile-list">
           <div><dt>Status</dt><dd><Badge variant="secondary">{profile.status}</Badge></dd></div>
           <div><dt>Description</dt><dd className="whitespace-pre-wrap">{profile.description}</dd></div>
         </dl>
+        <Button asChild className="w-fit" variant="outline"><Link href={profile.status === "active" ? "/seller/products" : "/seller/assets"}>{profile.status === "active" ? "Manage products" : "Open file library"}</Link></Button>
       </Card>
     );
   }
