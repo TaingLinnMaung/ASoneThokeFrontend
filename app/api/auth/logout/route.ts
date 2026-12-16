@@ -1,4 +1,4 @@
-import { checkOrigin, emptySessionResponse, laravel, relay, sessionToken } from "@/app/lib/laravel";
+import { checkOrigin, emptySessionResponse, unavailable, laravel, relay, sessionToken } from "@/app/lib/laravel";
 
 export async function POST(request: Request) {
   const rejected = checkOrigin(request);
@@ -12,5 +12,5 @@ export async function POST(request: Request) {
     return emptySessionResponse();
   }
 
-  return relay(upstream);
+  return upstream.ok ? unavailable() : relay(upstream);
 }

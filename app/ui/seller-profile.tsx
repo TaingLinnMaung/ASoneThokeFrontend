@@ -1,4 +1,5 @@
 "use client";
+import { sellerProfile } from "@/app/lib/api/schemas/seller";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,7 @@ import Link from "next/link";
 import useSWR from "swr";
 import useSWRMutation from "swr/mutation";
 import { ApiRequestError, jsonMutation, requestData } from "@/app/lib/client-api";
-import type { SellerProfile, SellerRegistration } from "@/app/lib/seller-types";
+import type { SellerRegistration } from "@/app/lib/seller-types";
 import { useSignInRedirect } from "@/app/ui/use-sign-in-redirect";
 
 const profileKey = "/api/seller/profile";
@@ -21,12 +22,12 @@ const serviceError = "The seller profile service is temporarily unavailable.";
 export function SellerProfileScreen() {
   const { data: profile, error: loadError, isValidating, mutate } = useSWR(
     profileKey,
-    (path) => requestData<SellerProfile>(path, undefined, { allowMissing: true }),
+    (path) => requestData(path, sellerProfile, undefined, { allowMissing: true }),
   );
   const { trigger, error: registrationError, isMutating, reset } = useSWRMutation(
     profileKey,
     (_, { arg }: { arg: SellerRegistration }) =>
-      requestData<SellerProfile>("/api/seller/register", jsonMutation("POST", arg)),
+      requestData("/api/seller/register", sellerProfile, jsonMutation("POST", arg)),
     { populateCache: true, revalidate: false },
   );
   const [recovering, setRecovering] = useState(false);
@@ -89,7 +90,7 @@ export function SellerProfileScreen() {
   const shopError = problem?.errors?.shop_name?.join(" ");
   const descriptionError = problem?.errors?.description?.join(" ");
   const temporaryError = registrationError && (!(registrationError instanceof ApiRequestError) || registrationError.status === 502);
-  const message = temporaryError ? serviceError : problem?.message;
+  const message = temporaryError ? serviceError : problem?.message ?? (registrationError && !shopError && !descriptionError ? serviceError : undefined);
 
   return (
     <Card className="panel">

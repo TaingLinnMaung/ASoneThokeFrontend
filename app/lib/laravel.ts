@@ -1,4 +1,6 @@
 import "server-only";
+import type { z } from "zod";
+import { readProblem } from "./api/errors";
 
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
@@ -74,13 +76,14 @@ export function unavailable() {
   return json({ message: "The account service is temporarily unavailable." }, 502);
 }
 
-export async function relay(upstream: Response) {
+export async function relay(upstream: Response, schema?: z.ZodType) {
   if (upstream.status >= 500) return unavailable();
 
   const payload: unknown = await upstream.json().catch(() => null);
-  if (payload === null && upstream.ok) return unavailable();
+  const parsed = upstream.ok && schema ? schema.safeParse(payload) : undefined;
+  if (upstream.ok && (payload === null || parsed?.success === false)) return unavailable();
 
-  const response = json(payload ?? { message: "The request could not be completed." }, upstream.status);
+  const response = json(upstream.ok ? parsed?.data ?? payload : readProblem(payload), upstream.status);
   const retryAfter = upstream.headers.get("Retry-After");
   if (retryAfter) response.headers.set("Retry-After", retryAfter);
 

@@ -1,3 +1,5 @@
+import { resource } from "@/app/lib/api/schemas/common";
+import { user } from "@/app/lib/api/schemas/auth";
 import { json, laravel, mutationBody, relay, sessionToken } from "@/app/lib/laravel";
 
 export async function PATCH(request: Request, { params }: RouteContext<"/api/users/[userId]/role">) {
@@ -10,5 +12,5 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/use
   const { userId } = await params;
   if (!/^[1-9]\d*$/.test(userId)) return json({ message: "User not found." }, 404);
 
-  return relay(await laravel(`/users/${userId}/role`, { method: "PATCH", token, body }));
+  return relay(await laravel(`/users/${userId}/role`, { method: "PATCH", token, body }), resource(user));
 }

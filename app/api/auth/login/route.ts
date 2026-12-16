@@ -1,3 +1,4 @@
+import { loginToken } from "@/app/lib/api/schemas/auth";
 import { NextResponse } from "next/server";
 import {
   laravel,
@@ -15,15 +16,9 @@ export async function POST(request: Request) {
   const upstream = await laravel("/auth/login", { method: "POST", body });
   if (!upstream.ok) return relay(upstream);
 
-  const token = await upstream.json().catch(() => null);
-  if (
-    typeof token?.access_token !== "string" ||
-    !/^[a-zA-Z0-9._~-]+$/.test(token.access_token) ||
-    !Number.isSafeInteger(token.expires_in) ||
-    token.expires_in <= 0
-  ) {
-    return unavailable();
-  }
+  const result = loginToken.safeParse(await upstream.json().catch(() => null));
+  if (!result.success) return unavailable();
+  const token = result.data;
 
   const response = new NextResponse(null, {
     status: 204,

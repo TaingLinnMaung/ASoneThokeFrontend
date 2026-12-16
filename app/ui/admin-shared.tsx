@@ -1,14 +1,13 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, SearchX } from "lucide-react";
-import Link from "next/link";
+import { useSignInRedirect } from "./use-sign-in-redirect";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Paginated } from "@/app/lib/admin-types";
 import { adminError } from "@/app/lib/admin-api";
-import { ApiRequestError } from "@/app/lib/client-api";
 
 export function StatusBadge({ status }: { status: string }) {
   const labels: Record<string, string> = { pending: "Pending", active: "Active", suspended: "Suspended", suspend: "Suspended", reject: "Rejected" };
@@ -18,9 +17,10 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge variant="outline" className={color}><span className="mr-1 size-1.5 rounded-full bg-current" />{labels[status] ?? status}</Badge>;
 }
 export function ListError({ error, retry }: { error: unknown; retry: () => void }) {
+  const expired = useSignInRedirect(error);
+  if (expired) return null;
   return <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center gap-3">{adminError(error)}
-    {error instanceof ApiRequestError && error.status === 401 ? <Button asChild size="sm" variant="outline"><Link href="/login">Sign in</Link></Button>
-      : <Button type="button" size="sm" variant="outline" onClick={retry}>Try again</Button>}
+    <Button type="button" size="sm" variant="outline" onClick={retry}>Try again</Button>
   </AlertDescription></Alert>;
 }
 export function ListSkeleton() { return <div className="space-y-4 p-6" role="status" aria-label="Loading records">{[0, 1, 2, 3].map((row) => <Skeleton key={row} className="h-12 w-full" />)}</div>; }

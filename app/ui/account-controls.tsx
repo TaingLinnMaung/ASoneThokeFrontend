@@ -1,4 +1,8 @@
 "use client";
+import { user as userSchema } from "@/app/lib/api/schemas/auth";
+import { apiErrorMessage } from "@/app/lib/api/errors";
+import { request } from "@/app/lib/api/response";
+import { empty } from "@/app/lib/api/schemas/common";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +16,7 @@ import { useSWRConfig } from "swr";
 import useSWRMutation from "swr/mutation";
 import { accountKey, ApiRequestError, jsonMutation, requestData } from "@/app/lib/client-api";
 import { useSignInRedirect } from "@/app/ui/use-sign-in-redirect";
-import { type ApiError, roles, type User, type UserRole } from "@/app/lib/auth-types";
+import { roles, type User, type UserRole } from "@/app/lib/auth-types";
 
 export function SignOutButton() {
   const router = useRouter();
@@ -25,18 +29,12 @@ export function SignOutButton() {
     setError("");
 
     try {
-      const response = await fetch("/api/auth/logout", { method: "POST" });
-      if (!response.ok) {
-        const problem: ApiError = await response.json();
-        setError(problem.message ?? "Unable to sign out. Try again.");
-        return;
-      }
-
+      await request("/api/auth/logout", empty, { method: "POST" });
       unload({ revalidate: false });
       router.replace("/login");
       router.refresh();
-    } catch {
-      setError("Unable to reach the account service. Try again.");
+    } catch (error) {
+      setError(apiErrorMessage(error));
     } finally {
       setPending(false);
     }
@@ -57,7 +55,7 @@ export function RoleForm({ currentUserId }: { currentUserId: number }) {
   const { trigger, error, isMutating } = useSWRMutation(
     "/api/users/role",
     (_, { arg }: { arg: { userId: string; role: UserRole } }) =>
-      requestData<User>(`/api/users/${encodeURIComponent(arg.userId)}/role`, jsonMutation("PATCH", { role: arg.role })),
+      requestData(`/api/users/${encodeURIComponent(arg.userId)}/role`, userSchema, jsonMutation("PATCH", { role: arg.role })),
     { revalidate: false },
   );
   const [updated, setUpdated] = useState<User>();

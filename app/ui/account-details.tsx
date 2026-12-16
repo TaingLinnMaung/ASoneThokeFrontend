@@ -1,4 +1,5 @@
 "use client";
+import { user as userSchema } from "@/app/lib/api/schemas/auth";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -6,13 +7,12 @@ import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import Link from "next/link";
 import useSWR from "swr";
-import type { User } from "@/app/lib/auth-types";
 import { accountKey, requestData } from "@/app/lib/client-api";
 import { RoleForm, SignOutButton } from "@/app/ui/account-controls";
 import { useSignInRedirect } from "@/app/ui/use-sign-in-redirect";
 
 export function AccountDetails() {
-  const { data: user, error, isValidating, mutate } = useSWR(accountKey, requestData<User>);
+  const { data: user, error, isValidating, mutate } = useSWR(accountKey, (url) => requestData(url, userSchema));
   const unauthorized = useSignInRedirect(error);
 
   if (unauthorized) return null;

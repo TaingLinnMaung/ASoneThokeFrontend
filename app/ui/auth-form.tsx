@@ -8,7 +8,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { useSWRConfig } from "swr";
-import type { ApiError } from "@/app/lib/auth-types";
+import { ApiRequestError, apiErrorMessage, type ApiError } from "@/app/lib/api/errors";
+import { request } from "@/app/lib/api/response";
+import { empty, resource } from "@/app/lib/api/schemas/common";
+import { user } from "@/app/lib/api/schemas/auth";
+import { jsonMutation } from "@/app/lib/client-api";
 
 const fields = {
   name: { label: "Full name", type: "text", autoComplete: "name" },
@@ -34,22 +38,20 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setError({});
 
     try {
-      const response = await fetch(`/api/auth/${mode}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      if (response.ok) {
-        if (!registering) unload({ revalidate: false });
-        router.replace(registering ? "/login?registered=1" : "/account");
-        router.refresh();
-        return;
+      if (registering) {
+        await request("/api/auth/register", resource(user), jsonMutation("POST", body));
+      } else {
+        await request("/api/auth/login", empty, jsonMutation("POST", body));
+        unload({ revalidate: false });
       }
-
-      setError(await response.json());
-    } catch {
-      setError({ message: "Unable to reach the account service. Try again." });
+      router.replace(registering ? "/login?registered=1" : "/account");
+      router.refresh();
+    } catch (problem) {
+      if (problem instanceof ApiRequestError && (problem.problem.message || fieldNames.some(name => problem.problem.errors?.[name]?.[0]))) {
+        setError(problem.problem);
+      } else {
+        setError({ message: apiErrorMessage(problem) });
+      }
     } finally {
       setPending(false);
     }

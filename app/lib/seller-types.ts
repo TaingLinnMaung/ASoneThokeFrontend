@@ -1,9 +1,5 @@
-export type SellerRegistration = {
-  shop_name: string;
-  description: string;
-};
+import type { z } from "zod";
+import type { sellerProfile } from "./api/schemas/seller";
 
-export type SellerProfile = SellerRegistration & {
-  id: number;
-  status: "pending" | "active" | "suspend" | "reject";
-};
+export type SellerProfile = z.infer<typeof sellerProfile>;
+export type SellerRegistration = Pick<SellerProfile, "shop_name" | "description">;

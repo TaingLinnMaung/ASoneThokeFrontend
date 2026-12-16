@@ -1,5 +1,5 @@
 import { checkOrigin, json, laravel, mutationBody, relay, sessionToken } from "@/app/lib/laravel";
-import { allowedSellerRoute } from "@/app/lib/seller-workspace-rules";
+import { allowedSellerRoute, multipartLimit } from "@/app/lib/seller-workspace-rules";
 
 async function handle(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const path = (await context.params).path.join("/");
@@ -14,7 +14,7 @@ async function handle(request: Request, context: { params: Promise<{ path: strin
   if (request.method === "POST" && /^seller\/products\/\d+\/assets$/.test(path)) {
     const contentType = request.headers.get("content-type") ?? "";
     if (!contentType.startsWith("multipart/form-data;")) return json({ message: "Expected a file upload." }, 415);
-    const maxBytes = 260 * 1024 * 1024;
+    const maxBytes = multipartLimit;
     if (Number(request.headers.get("content-length")) > maxBytes) return json({ message: "Upload is too large." }, 413);
     let bytes = 0;
     const body = request.body?.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({

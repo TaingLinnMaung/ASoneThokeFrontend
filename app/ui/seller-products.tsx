@@ -1,4 +1,5 @@
 "use client";
+import { product } from "@/app/lib/api/schemas/product";
 import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
@@ -7,7 +8,6 @@ import { SellerHeading, SellerStatus, SellerError, SellerEmpty, SellerLoading } 
 import { SellerApproval } from "@/app/ui/seller-shell";
 import { ListPagination } from "@/app/ui/admin-shared";
 import { workspaceList, workspaceUrl } from "@/app/lib/seller-workspace-api";
-import type { SellerProduct } from "@/app/lib/seller-workspace-types";
 import { useSignInRedirect } from "@/app/ui/use-sign-in-redirect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,7 @@ function ProductList() {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
-  const list = useSWR(workspaceUrl(`seller/products?page=${page}`), workspaceList<SellerProduct>);
+  const list = useSWR(workspaceUrl(`seller/products?page=${page}`), workspaceList(product));
   useSignInRedirect(list.error);
   const rows = list.data?.data.filter((product) => product.title.toLowerCase().includes(query.toLowerCase()) && (status === "all" || product.status === status));
   return <><SellerHeading title="Your products" description="Turn your knowledge and creations into a collection worth sharing." action={<Button asChild><Link href="/seller/products/new"><Plus />Create product</Link></Button>} />

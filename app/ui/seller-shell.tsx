@@ -1,4 +1,6 @@
 "use client";
+import { user as userSchema } from "@/app/lib/api/schemas/auth";
+import { sellerProfile } from "@/app/lib/api/schemas/seller";
 import { createContext, useContext, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -25,8 +27,8 @@ function SellerNavigation({ user, profile }: { user: User | null | undefined; pr
     <SidebarFooter className="gap-3 p-4"><Link href="/account" className="flex items-center gap-2 text-sm text-muted-foreground"><ArrowLeft className="size-4" />My account</Link><div className="border-t pt-3"><p className="truncate text-sm font-medium">{user?.name ?? "Your account"}</p><p className="mb-3 truncate text-xs text-muted-foreground">{user?.email ?? "Loading account…"}</p>{user && <SignOutButton />}</div></SidebarFooter></Sidebar>;
 }
 export function SellerShell({ children }: { children: ReactNode }) {
-  const { data: user, error: userError, mutate: reloadUser } = useSWR(accountKey, requestData<User>);
-  const { data: profile, error, mutate, isValidating } = useSWR("/api/seller/profile", (url) => requestData<SellerProfile>(url, undefined, { allowMissing: true }), { refreshInterval: 30_000 });
+  const { data: user, error: userError, mutate: reloadUser } = useSWR(accountKey, (url) => requestData(url, userSchema));
+  const { data: profile, error, mutate, isValidating } = useSWR("/api/seller/profile", (url) => requestData(url, sellerProfile, undefined, { allowMissing: true }), { refreshInterval: 30_000 });
   const unauthorizedUser = useSignInRedirect(userError);
   const unauthorizedProfile = useSignInRedirect(error);
   const loading = !user || profile === undefined;

@@ -1,9 +1,9 @@
 "use client";
+import { overview } from "@/app/lib/api/schemas/admin";
 
 import Link from "next/link";
 import useSWR from "swr";
 import { ArrowRight, Clock3, Store, UserRoundCheck, Users } from "lucide-react";
-import type { AdminOverview } from "@/app/lib/admin-types";
 import { requestData } from "@/app/lib/client-api";
 import { useAdminUser } from "@/app/ui/admin-shell";
 import { ListError, ListSkeleton } from "@/app/ui/admin-shared";
@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/card";
 
 export function AdminOverviewPanel() {
   const user = useAdminUser();
-  const { data, error, mutate } = useSWR("/api/admin/overview", requestData<AdminOverview>);
+  const { data, error, mutate } = useSWR("/api/admin/overview", (url) => requestData(url, overview));
   return <div className="space-y-8">
     <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Marketplace overview</p><h1 className="mb-2 mt-3">Welcome back, {user.name.split(" ")[0]}.</h1><p className="text-sm text-muted-foreground">Review seller applications and keep your community running smoothly.</p></div>
     {error ? <ListError error={error} retry={() => void mutate()} /> : !data ? <ListSkeleton /> : <>

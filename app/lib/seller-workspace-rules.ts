@@ -1,6 +1,7 @@
 const uuid = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 const routes: [string, RegExp][] = [
   ["GET", /^categories$/],
+  ["GET", /^upload-rules$/],
   ["GET|POST", /^seller\/products$/],
   ["GET|PATCH", /^seller\/products\/[1-9]\d*$/],
   ["POST", /^seller\/products\/[1-9]\d*\/(publish|archive|assets)$/],
@@ -13,20 +14,55 @@ const routes: [string, RegExp][] = [
   ["GET", new RegExp(`^assets/${uuid}/access$`)],
 ];
 export function allowedSellerRoute(method: string, path: string) {
-  return routes.some(([methods, pattern]) => methods.split("|").includes(method) && pattern.test(path));
+  return routes.some(
+    ([methods, pattern]) => methods.split("|").includes(method) && pattern.test(path),
+  );
 }
-export const uploadFormats: Record<string, { mime: string; max: number }> = {
-  jpg: { mime: "image/jpeg", max: 5 }, jpeg: { mime: "image/jpeg", max: 5 }, png: { mime: "image/png", max: 5 }, webp: { mime: "image/webp", max: 5 },
-  txt: { mime: "text/plain", max: 5 }, pdf: { mime: "application/pdf", max: 50 }, mp3: { mime: "audio/mpeg", max: 30 }, mp4: { mime: "video/mp4", max: 200 }, zip: { mime: "application/zip", max: 100 },
-};
-export function fileFormat(name: string) { return uploadFormats[name.split(".").pop()?.toLowerCase() ?? ""]; }
-export function validateAssetFile(file: { name: string; size: number }) {
-  const format = fileFormat(file.name);
-  if (!format) return "Choose a JPG, PNG, WebP, TXT, PDF, MP3, MP4, or ZIP file.";
+export const multipartLimit = 260 * 1024 * 1024;
+
+export type UploadFormats = Record<
+  string,
+  { type: string; extensions: string[]; max_bytes: number }
+>;
+
+export function productFormats(formats: UploadFormats): UploadFormats {
+  // Leave room for form fields and multipart headers at the workspace proxy.
+  return Object.fromEntries(Object.entries(formats).map(([mime, rule]) => [
+    mime, { ...rule, max_bytes: Math.min(rule.max_bytes, multipartLimit - 65536) },
+  ]));
+}
+
+export function fileFormat(name: string, formats: UploadFormats) {
+  const extension = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+  if (!name.includes(".")) return;
+  for (const [mime, format] of Object.entries(formats)) {
+    if (format.extensions.includes(extension)) return { ...format, mime };
+  }
+}
+function limitLabel(bytes: number) {
+  return bytes % 1048576 === 0
+    ? bytes / 1048576 + " MiB"
+    : bytes.toLocaleString("en-US") + " bytes";
+}
+export function uploadOptions(formats: UploadFormats) {
+  const values = Object.values(formats);
+  return {
+    accept: values.flatMap((value) => value.extensions.map((ext) => "." + ext)).join(","),
+    description: values
+      .map((value) => value.extensions.join("/").toUpperCase() + " " + limitLabel(value.max_bytes))
+      .join(" · "),
+  };
+}
+export function validateAssetFile(file: { name: string; size: number }, formats: UploadFormats) {
+  const format = fileFormat(file.name, formats);
+  if (!format) return "Choose a supported file format.";
   if (!file.size) return "This file is empty. Choose a file with content.";
-  if (file.size > format.max * 1024 * 1024) return `This file exceeds the ${format.max} MB limit for its format.`;
+  if (file.size > format.max_bytes)
+    return "This file exceeds the " + limitLabel(format.max_bytes) + " limit for its format.";
   return null;
 }
 export function formatBytes(value: number) {
-  return value < 1024 * 1024 ? `${Math.max(1, Math.ceil(value / 1024))} KB` : `${(value / (1024 * 1024)).toFixed(1)} MB`;
+  return value < 1024 * 1024
+    ? `${Math.max(1, Math.ceil(value / 1024))} KB`
+    : `${(value / (1024 * 1024)).toFixed(1)} MB`;
 }

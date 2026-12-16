@@ -1,5 +1,10 @@
-export type Category = { id: number; name: string; code: string };
-export type ProductContent = { id: number; title: string; kind: "video" | "file"; mime_type: string; size_bytes: number; sort_order: number; is_preview: boolean; status: "pending" | "ready" | "failed" };
-export type SellerProduct = { id: number; title: string; slug: string; description: string | null; price_mmk: number; status: "draft" | "published" | "archived"; blocked_at: string | null; category: Category; assets?: ProductContent[] };
-export type OwnedAsset = { id: string; original_name: string; mime_type: string; type: string; status: "pending" | "validating" | "ready" | "expired" | "rejected" | "deleting" | "deleted"; size_bytes: number | null; expected_size_bytes: number; failure_reason: string | null; upload_expires_at: string; created_at: string };
-export type UploadTicket = { data: OwnedAsset; upload: { url: string; headers: Record<string, string>; expires_at: string } };
+import type { z } from "zod";
+import type { ownedAsset, uploadTicket } from "./api/schemas/asset";
+import type { category, product, productContent, productDetail } from "./api/schemas/product";
+
+export type Category = z.infer<typeof category>;
+export type ProductContent = z.infer<typeof productContent>;
+export type SellerProduct = z.infer<typeof product>;
+export type ProductDetail = z.infer<typeof productDetail>;
+export type OwnedAsset = z.infer<typeof ownedAsset>;
+export type UploadTicket = z.infer<typeof uploadTicket>;
